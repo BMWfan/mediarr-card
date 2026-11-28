@@ -26,7 +26,6 @@ def db_path():
 @contextmanager
 def connect():
     with closing(sqlite3.connect(db_path())) as db, db:
-        db.execute("PRAGMA journal_mode=WAL")
         db.execute("""CREATE TABLE IF NOT EXISTS memories (
             id TEXT PRIMARY KEY, repository TEXT NOT NULL, kind TEXT NOT NULL,
             content TEXT NOT NULL, source TEXT NOT NULL, created_at TEXT NOT NULL,

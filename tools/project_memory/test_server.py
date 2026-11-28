@@ -1,8 +1,10 @@
 """Offline unit tests for the isolated memory spike."""
 import importlib.util
+from concurrent.futures import ThreadPoolExecutor
 import os
 from pathlib import Path
 import tempfile
+from threading import Barrier
 import unittest
 
 SPEC = importlib.util.spec_from_file_location("project_memory", Path(__file__).with_name("server.py"))
@@ -27,6 +29,25 @@ class MemoryTests(unittest.TestCase):
         self.assertEqual(len(memory.recall("Plex overlay")["memories"]), 1)
         self.assertTrue(memory.invalidate(first["id"])["invalidated"])
         self.assertEqual(memory.recall("Plex overlay")["memories"], [])
+
+    def test_concurrent_first_writes_and_retries(self):
+        writers = 8
+        start = Barrier(writers)
+
+        def record():
+            start.wait(timeout=10)
+            return memory.add("synthetic concurrent fixture", "local-test:concurrent")["id"]
+
+        with ThreadPoolExecutor(max_workers=writers) as pool:
+            futures = [pool.submit(record) for _ in range(writers)]
+            ids = {future.result() for future in futures}
+            self.assertEqual(len(ids), 1)
+            self.assertEqual(len(memory.recall("concurrent")["memories"]), 1)
+            self.assertTrue(memory.invalidate(ids.pop())["invalidated"])
+            retries = [pool.submit(record) for _ in range(writers)]
+            for retry in retries:
+                retry.result()
+        self.assertEqual(memory.recall("concurrent")["memories"], [])
 
     def test_repository_source_boundary_and_secrets(self):
         with self.assertRaises(ValueError):
