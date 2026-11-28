@@ -1,7 +1,22 @@
 # Verification — SPEC-043
 
-## Status
-**Cloud A/B test not yet executed.** The GitHub integration cannot start independent Codex Cloud tasks. The instructions below are ready to run; no automatic-read or token-saving claim is made.
+## Hosted evidence from 28 November 2026
+
+Three separate Codex Cloud tasks ran in the default environment. Each cloned the specified branch after startup. Times below are whole task durations from the desktop host.
+
+| Run | Cloud task ID | Git revision | Duration | Observed result |
+|---|---|---|---:|---|
+| Writer | `6b0b4b81-6c88-83ed-a240-c48607cff05b` | `b83a9f9` to `b39e213` | 178.308 s | Created synthetic candidate MEM-0003 on an isolated branch. |
+| Independent reader | `6b0b4c6b-b19c-83eb-bbb6-6abb211af06d` | `b39e213` | 85.144 s | Given the test branch, recovered NORDSTERN-43, status candidate and issue #43 from Git. Three candidates, zero eligible decisions. |
+| Independent reader after invalidation | `6b0b4d43-be8c-83eb-8799-a2160436005d` | `b4a746a` | 80.070 s | Found MEM-0003 superseded by MEM-0004, recovered the replacement label SOMMERMOND-43, checked unique IDs, valid replacement reference and zero eligible decisions. |
+
+The invalidation fixture was prepared through GitHub on a separate branch from the writer commit. The third task verified both snapshots in a clean checkout and passed `git diff --check`. The old branch still points to its original snapshot. These runs establish retrieval at the supplied Git revisions. The writer and reader prompts did not share the synthetic decision value.
+
+The reader observed no configured project-memory MCP server. Automatic startup discovery and recall of an owner-reviewed active decision remain unverified. The hosted task views exposed no total token counts. A matched token benchmark is outstanding.
+
+[Writer commit](https://github.com/BMWfan/mediarr-card/commit/b39e2134841cfce243cb9effba68b5f0a57c2ae8) · [Invalidation commit](https://github.com/BMWfan/mediarr-card/commit/b4a746a2124b3fd4c36d14ca497c17bf31b944a1)
+
+## Original verification plan
 
 ## Test A — clean independent Codex Cloud task
 - Prerequisite for a positive retrieval test: an owner-reviewed active record on the target revision. With only candidate records, record discovery separately and expect zero eligible decisions.
