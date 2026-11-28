@@ -17,3 +17,11 @@ This file is a **draft proposal** for SPEC #43, not approved memory until owner 
 - date: 2026-11-15
 - source: https://github.com/BMWfan/mediarr-card/issues/39
 - statement: The initial memory MCP proof of concept is scoped to this repository; local client and same-workspace restart checks do not demonstrate persistence across independent hosted Codex tasks.
+
+## MEM-0003
+- id: MEM-0003
+- kind: decision
+- status: candidate
+- date: 2026-11-28
+- source: https://github.com/BMWfan/mediarr-card/issues/43
+- statement: The synthetic SPEC-043 Cloud writer fixture uses the label NORDSTERN-43 for its example decision. This is test data only.
