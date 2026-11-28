@@ -21,7 +21,16 @@ This file is a **draft proposal** for SPEC #43, not approved memory until owner 
 ## MEM-0003
 - id: MEM-0003
 - kind: decision
-- status: candidate
+- status: superseded
 - date: 2026-11-28
 - source: https://github.com/BMWfan/mediarr-card/issues/43
 - statement: The synthetic SPEC-043 Cloud writer fixture uses the label NORDSTERN-43 for its example decision. This is test data only.
+- superseded_by: MEM-0004
+
+## MEM-0004
+- id: MEM-0004
+- kind: decision
+- status: candidate
+- date: 2026-11-28
+- source: https://github.com/BMWfan/mediarr-card/issues/43
+- statement: The synthetic SPEC-043 invalidation fixture uses the replacement label SOMMERMOND-43. This is test data only.
