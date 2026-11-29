@@ -4,7 +4,9 @@
 - [x] Plan bounded schema, trust boundary and rollback.
 - [x] Implement candidate memory policy, examples and startup pointer on isolated branch.
 - [ ] Verify independent Cloud task A startup read with logs.
-- [ ] Verify independent Cloud task B fresh checkout read with logs.
-- [ ] Negative tests: unreviewed, superseded, hostile and cross-repo entries.
+- [x] Recover a synthetic candidate in an independent Cloud task from a fresh checkout. See [hosted results](verification.md).
+- [x] Verify exclusion of candidate and superseded records in independent Cloud reads.
+- [ ] Verify positive retrieval of an owner-reviewed active record.
+- [ ] Verify hosted handling of hostile and cross-repository entries. Manual review cases are recorded in [verification.md](verification.md).
 - [ ] Benchmark actual token use/quality/latency or document unavailable metrics.
 - [ ] AI review and explicit owner approval for merge. No release.

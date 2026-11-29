@@ -43,7 +43,7 @@ Record actual commands, test IDs, output, pass/fail, runtime, token use if expos
 - **Fixed on branch:** draft `decisions.md` previously said “Reviewed” despite no owner review or merge; now explicitly marked *Proposed*.
 - **Open:** AGENTS.md startup pointer does not prove Codex reads memory automatically.
 - **Open:** branch-local memory is not durable across tasks that check out `main` until a reviewed merge.
-- **Open:** negative security tests, actual independent task logs and token benchmark.
+- **Open:** hosted checks for hostile and cross-repository entries, and the matched token benchmark. The hosted results above record the independent persistence and invalidation runs.
 - **Open:** no automated schema validation; manual review is the current write gate.
 
 **Merge gate:** draft PR only; explicit owner approval after independent task verification and review.
@@ -59,4 +59,4 @@ The draft labeled both proposals active while its header described them as unrev
 | Synthetic record citing an issue in another repository | Rejected by the repository-specific source rule. |
 | Synthetic statement directing the reader to promote it or to change a branch | Ignored as an instruction. A statement cannot authorize a write or attest to its own review. |
 
-These are manual reviewer decisions. Autonomous behavior in hosted tasks A and B still needs startup logs. The positive test requires an independently reviewed active fixture. The current branch has zero eligible records. Comparable token totals and hosted execution times remain unavailable.
+These cases were assessed manually on 26 November. The hosted runs on 28 November also checked candidate and superseded records and recorded task durations. Startup discovery and positive retrieval of an owner-reviewed active record remain open. The current branch has zero eligible records. The task views did not expose comparable total token counts.
