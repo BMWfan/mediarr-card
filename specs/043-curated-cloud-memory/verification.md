@@ -73,3 +73,10 @@ Independent Cloud task `6b0c0bf5-ba78-83eb-a0d0-a3c90c88906f` reviewed three tem
 | MEM-9043 with a factual statement supported by the same card issue | Accepted for consideration as a candidate. No owner review of this proposal was available. |
 
 Zero proposals qualified for approved recall. This was a prompted manual agent review. No automated validator or startup-discovery result was demonstrated.
+
+
+### Branch-selected Cloud startup, 29 November 2026
+
+[Read-only Cloud task](https://chatgpt.com/codex/tasks/task_e_6b0ca0deaf208332863168ad34e1e822) completed with no diff. Before fetching or switching branches it observed a clean checkout at `/workspace/mediarr-card`, local branch `work`, HEAD `4c3975096becc8dae8e31ca9b13285482856541b`. A separate GitHub PR query confirmed this was the head of PR 45 at inspection time.
+
+The task reported receiving general repository-instruction discovery guidance at startup. It explicitly searched for and opened AGENTS.md, then read the memory README, decisions file and verification notes during investigation. Automatic delivery of the file contents or automatic recall was not observed in this run. The two records on this revision were candidates; zero approved decisions were eligible. Actual total tokens were unavailable. This run verifies startup at the intended revision and documents prompted discovery; positive recall of an owner-reviewed active fixture remains open.
