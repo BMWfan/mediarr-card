@@ -2,11 +2,11 @@
 
 ## Current summary
 
-Updated 2026-11-16. Start with [handoff.md](handoff.md); explicit full-reading requests still take precedence. Historical logs below are retained as evidence, not cumulative current status.
+Updated 2026-11-29. Start with [handoff.md](handoff.md); explicit full-reading requests still take precedence. Historical logs below are retained as evidence, not cumulative current status.
 
 - Local MCP client/process persistence: previously verified; not hosted cross-task evidence.
-- Python: six tests passed after the encoded-backslash correction at `fdf5f08`.
-- Hosted MCP, automatic provisioning and independent-task A/B/C: blocked/unverified; A created no memory. See the 2026-11-16 investigation and exact continuation orders below.
+- All eight offline Python tests passed in 0.192 s on the PR revision `a19c9aa` in a fresh hosted task. The test suite used temporary synthetic storage and exited 0.
+- The [independent hosted phase A check](https://chatgpt.com/codex/tasks/task_e_6b0ca2618e44833293d58b88f4ee078c) started at `a19c9aa5129ceeebda27e27294597b3aeee8fdac` and finished with a clean checkout. Its native tool inventory lacked memory_record, memory_recall and memory_invalidate. It could identify no durable repository-isolated mutable store. Phase A stopped before writing a fixture. Phases B and C require its recorded ID. The offline tests used separate temporary data.
 - Compact-context documentation: added in the follow-up below. Total-token/quality benchmark remains unrun; no savings percentage claimed.
 - Retain Draft PR #40; no merge/release/deployment authorization. Source validation, secret filtering and trust labels do not establish authenticated provenance or production readiness.
 
