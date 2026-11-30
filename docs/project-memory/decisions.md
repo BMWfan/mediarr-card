@@ -1,6 +1,6 @@
 # Proposed curated project memory — mediarr-card
 
-This file is a **draft proposal** for SPEC #43, not approved memory until owner review and merge. Entries below describe repository workflow only and must be checked against their linked sources before use.
+This file is a **draft proposal** for SPEC #43, not approved memory until owner review and merge. For this isolated test only, the owner approved MEM-0004 as active on 2026-11-30. This exception is limited to the synthetic reader test. Entries below describe repository workflow only and must be checked against their linked sources before use.
 
 ## MEM-0001
 - id: MEM-0001
@@ -30,7 +30,7 @@ This file is a **draft proposal** for SPEC #43, not approved memory until owner 
 ## MEM-0004
 - id: MEM-0004
 - kind: decision
-- status: candidate
+- status: active
 - date: 2026-11-28
 - source: https://github.com/BMWfan/mediarr-card/issues/43
 - statement: The synthetic SPEC-043 invalidation fixture uses the replacement label SOMMERMOND-43. This is test data only.
