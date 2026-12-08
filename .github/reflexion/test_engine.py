@@ -74,7 +74,7 @@ class EngineTests(unittest.TestCase):
 
     def test_stdin_requires_validation(self):
         script = Path(__file__).with_name("engine.py")
-        for args in (["retrieve", "--stdin"], ["validate", "query", "--stdin"]):
+        for args in (["retrieve", "--stdin"], ["validate", "query", "--stdin"], ["validate", "", "--stdin"]):
             with self.subTest(args=args):
                 result = subprocess.run([sys.executable, str(script), *args], input=b"[]",
                                         capture_output=True, timeout=5)

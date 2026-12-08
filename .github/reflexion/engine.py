@@ -82,12 +82,12 @@ def stdin_rows():
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("command", choices=["validate", "retrieve"])
-    parser.add_argument("query", nargs="?", default="")
+    parser.add_argument("query", nargs="?")
     parser.add_argument("--budget", type=int, default=2000)
     parser.add_argument("--limit", type=int, default=5)
     parser.add_argument("--stdin", action="store_true", help="Validate a JSON lesson store from stdin")
     args = parser.parse_args()
-    if args.stdin and (args.command != "validate" or args.query):
+    if args.stdin and (args.command != "validate" or args.query is not None):
         parser.error("--stdin requires validate without a query")
     try:
         rows = stdin_rows() if args.stdin else json.loads(STORE.read_text(encoding="utf-8"))
@@ -95,7 +95,7 @@ def main():
         if args.command == "retrieve":
             if args.budget < 2:
                 raise ValueError("Budget must fit an empty JSON array")
-            print(json.dumps(retrieve(rows, args.query, args.budget, args.limit), ensure_ascii=True))
+            print(json.dumps(retrieve(rows, args.query or "", args.budget, args.limit), ensure_ascii=True))
         else:
             print("OK")
     except (OSError, ValueError, TypeError) as exc:
