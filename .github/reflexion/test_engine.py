@@ -1,5 +1,9 @@
+import json
+import subprocess
+import sys
 import unittest
-from engine import retrieve, validate
+from pathlib import Path
+from engine import MAX_STDIN_BYTES, retrieve, validate
 
 def lesson(id="a", **kw):
     return dict(dict(id=id, tags=["docker"], trigger="build failure",
@@ -40,6 +44,43 @@ class EngineTests(unittest.TestCase):
         a = lesson()
         b = lesson("b", action="verify build output")
         self.assertEqual(retrieve([b,a], "docker"), [a,b])
+
+    def test_cli_input(self):
+        script = Path(__file__).with_name("engine.py")
+        store = script.with_name("lessons.json")
+        original = store.read_bytes()
+        cases = [
+            (["validate", "--stdin"], json.dumps([lesson(action="inspect café logs")], ensure_ascii=False).encode(), 0, b"OK\n"),
+            (["validate", "--stdin"], b"[{}]", 1, b"Invalid lesson fields\n"),
+            (["validate", "--stdin"], b"{}", 1, b"Expected a list\n"),
+            (["validate", "--stdin"], b"", 1, b"Expected UTF-8 lesson JSON on stdin\n"),
+            (["validate", "--stdin"], b"\xff", 1, b"Expected UTF-8 lesson JSON on stdin\n"),
+            (["validate", "--stdin"], b'{"synthetic-marker":', 1, b"Expected UTF-8 lesson JSON on stdin\n"),
+            (["validate", "--stdin"], b"[" * 2048, 1, b"Expected UTF-8 lesson JSON on stdin\n"),
+            (["validate", "--stdin"], b" " * (MAX_STDIN_BYTES + 1), 1, b"Lesson input exceeds 1 MiB\n"),
+            (["validate", "--stdin"], b"[]" + b" " * (MAX_STDIN_BYTES - 2), 0, b"OK\n"),
+            (["validate"], b"ignored input", 0, b"OK\n"),
+            (["retrieve", "unrelated"], b"ignored input", 0,
+             (json.dumps(retrieve(json.loads(original), "unrelated"), ensure_ascii=True) + "\n").encode()),
+        ]
+        for args, payload, code, output in cases:
+            with self.subTest(args=args, payload=payload[:20]):
+                result = subprocess.run([sys.executable, str(script), *args], input=payload,
+                                        capture_output=True, timeout=5)
+                self.assertEqual(result.returncode, code)
+                self.assertEqual(result.stdout, output if code == 0 else b"")
+                self.assertEqual(result.stderr, output if code != 0 else b"")
+                self.assertEqual(store.read_bytes(), original)
+
+    def test_stdin_requires_validation(self):
+        script = Path(__file__).with_name("engine.py")
+        for args in (["retrieve", "--stdin"], ["validate", "query", "--stdin"], ["validate", "", "--stdin"]):
+            with self.subTest(args=args):
+                result = subprocess.run([sys.executable, str(script), *args], input=b"[]",
+                                        capture_output=True, timeout=5)
+                self.assertEqual(result.returncode, 2)
+                self.assertEqual(result.stdout, b"")
+                self.assertIn(b"--stdin requires validate without a query", result.stderr)
 
 if __name__ == "__main__":
     unittest.main()

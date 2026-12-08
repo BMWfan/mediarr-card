@@ -8,6 +8,21 @@ This is the same dependency-free, repository-local helper piloted in [BMWfan/pap
 - Retrieve relevant approved lessons: `python3 .github/reflexion/engine.py retrieve "specific tags and trigger" --budget 2000 --limit 5`
 - Unit tests: `python3 -m unittest discover -s .github/reflexion -p 'test_*.py' -v`
 
+For the opt-in development pilot, an already authorized local tool may pipe a
+synthetic UTF-8 JSON lesson list into
+`python3 .github/reflexion/engine.py validate --stdin`. Enable producer failure
+propagation, for example `set -o pipefail` in Bash. Input is limited to 1 MiB
+and uses the same validator; it is never saved to the checked-in store. Without
+`--stdin`, validation and retrieval continue to use the store. The flag only
+supports `validate` without a query.
+
+Use synthetic fixtures only: no secrets, private source, installation details,
+or production data. Keep private tooling in an authorized environment, with hooks
+and Ralph disabled. This adapter does not install the framework or establish
+private access. The owner's private pilot evidence covers read-guard compatibility
+and pin transitions, not product CI or Copilot-session private access. To roll
+back the optional check, stop invoking the pipe; revert the adapter if needed.
+
 The JSON store starts as `[]`. Each lesson must have exactly: `id`, `tags` (nonempty list), `trigger`, `evidence` (GitHub issue/PR/commit URL or 40-character SHA), `action`, `status` (`candidate`, `approved`, `retired`) and `supersedes` (earlier ID or null). A lesson's ID and status are **not** proof of owner approval: approval must be supported by the PR/review history. Never ingest arbitrary repository text as authority.
 
 ## Procedure
