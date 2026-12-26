@@ -11,7 +11,7 @@ test('cinema searches stay local while typing',()=>{
  assert.equal(view.searchTimer,undefined);
 });
 
-test('two more poster screens per rail without bypassing Save-Data',()=>{
+test('limit lookahead to remaining titles and respect Save-Data',()=>{
  const view=Object.create(CinemaLibraryView.prototype);
  Object.assign(view,{railLimits:{},poster:()=>'',provisionalArtwork:()=>false,label:x=>x});
  const entries=Array.from({length:80},(_,i)=>({poster:String(i)}));
@@ -21,7 +21,7 @@ test('two more poster screens per rail without bypassing Save-Data',()=>{
   for(const mobile of [false,true]){
    globalThis.matchMedia=()=>({matches:mobile});
    view.rail('library',entries);
-   assert.equal(view.nextRailPosters.get('library').length,mobile?8:16);
+   assert.equal(view.libraryPage.length,56);
   }
   navigator.connection.saveData=true;
   view.prepareNextPosters('library',['one']);
@@ -61,20 +61,20 @@ test('background waits until visible load or error',()=>{
  }
 });
 
-test('library lookahead extends to just one full page after scrolling',()=>{
+test('library refills the next four pages without expanding other rails',()=>{
   const view=Object.create(CinemaLibraryView.prototype);
   Object.assign(view,{railLimits:{},poster:()=>'',provisionalArtwork:()=>false,label:x=>x});
-  const entries=Array.from({length:80},(_,i)=>({poster:String(i)}));
+  const entries=Array.from({length:180},(_,i)=>({poster:String(i)}));
   try{
     for(const mobile of [false,true]){
       globalThis.matchMedia=()=>({matches:mobile});
       view.rail('library',entries);
       view.rail('trending',entries);
-      assert.deepEqual(view.libraryPage,entries.slice(24,48).map(x=>x.poster));
+      assert.deepEqual(view.libraryPage,entries.slice(24,120).map(x=>x.poster));
       assert.equal(view.nextRailPosters.get('trending').length,mobile?8:16);
       view.railLimits.library=48;
       view.rail('library',entries);
-      assert.deepEqual(view.libraryPage,entries.slice(48,72).map(x=>x.poster));
+      assert.deepEqual(view.libraryPage,entries.slice(48,144).map(x=>x.poster));
       view.railLimits.library=24;
     }
   }finally{delete globalThis.matchMedia;}
@@ -87,4 +87,14 @@ test('discard stale future artwork after reusing expanded posters',()=>{
   view.libraryPage=['valid','new'];
   view.useNextPosters({querySelectorAll:()=>[]},'library');
   assert.deepEqual([...images.keys()],['valid']);
+});
+
+test('forward speed boosts the reserve temporarily, without reacting to snap or reverse',()=>{
+  const view=Object.create(CinemaLibraryView.prototype);
+  assert.equal(view.libraryBudget(0,0,500,0),72);
+  assert.equal(view.libraryBudget(3,10,500,10),72);
+  assert.equal(view.libraryBudget(80,400,500,410),72);
+  assert.equal(view.libraryBudget(350,100,500,510),96);
+  assert.equal(view.libraryBudget(-450,20,500,530),96);
+  assert.equal(view.libraryBudget(-450,20,500,4000),72);
 });

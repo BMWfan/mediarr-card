@@ -223,7 +223,7 @@ try {
     const nearby=requests.findIndex(path=>path.endsWith('/'+ahead));
     assert.ok(nearby>=0 && (next<0 || next>nearby),'nearby covers before next page');
     assert.ok(!requests.some(path=>path.endsWith('-far')||path.endsWith('/23')||
-      Number(path.split('/').pop())>=(width===390?32:40)),'bounded next page only');
+      Number(path.split('/').pop())>=96),'bounded next page only');
     assert.ok(posterRequests.some(path=>path.endsWith('/0/art')));
     assert.ok(!posterRequests.some(path=>path.endsWith('/10/art')||path.endsWith('/23/art')),'offscreen banners remain idle');
     await home.locator('.cinema-rail').first().evaluate(el=>{el.scrollLeft=el.scrollWidth;});
@@ -389,7 +389,7 @@ try {
       card.content=card.querySelector('.card-content div');
       card._mediaLabel=de=>de;
       card.config={};
-      const groups={plex:Array.from({length:74},(_,i)=>({media_type:'movie',tmdb_id:i+1,
+      const groups={plex:Array.from({length:180},(_,i)=>({media_type:'movie',tmdb_id:i+1,
         title:'Movie '+String(i).padStart(2,'0'),poster:'/api/mediarr/library_image/more/'+i,
         banner:'/film.svg',watched:false}))};
       card._fullLibraryState={groups,loaded:true};
@@ -401,35 +401,43 @@ try {
     const card=page.locator('#expand');
     const rail=card.locator('[data-rail="library"]');
     await rail.scrollIntoViewIfNeeded();
-    await page.waitForFunction(count=>{
+    const prepared=async (group,count)=>page.waitForFunction(({group,count})=>{
       const el=document.querySelector('main').shadowRoot.querySelector('#expand');
-      const images=el.view.nextImages?.get('library');
-      return el.querySelector('[data-rail="library"]').scrollLeft<=4 &&
-        images?.size===count && [...images.values()].every(img=>img.naturalWidth>0);
-    },width===390?8:16,{timeout:8000});
-    await rail.evaluate(node=>{node.scrollLeft=node.clientWidth;});
-    await page.waitForFunction(()=>{
-      const el=document.querySelector('main').shadowRoot.querySelector('#expand');
-      const images=el.view.nextImages?.get('library');
-      return images?.size===24 && [...images.values()].every(img=>img.naturalWidth>0);
-    },null,{timeout:5000});
-    for(const [group,selector,offset] of [['library','[data-more="library"]',24],['search','.library-load-more',60]]){
-      if(group==='search')await card.evaluate(el=>{el.view.input.value='Movie';el.view.render();});
-      const more=card.locator(selector);
-      await more.scrollIntoViewIfNeeded();
-      const count=group==='library'?24:(width===390?8:14);
-      await page.waitForFunction(({group,count})=>{
-        const images=document.querySelector('main').shadowRoot.querySelector('#expand').view.nextImages?.get(group);
-        return images?.size===count && [...images.values()].every(img=>img.naturalWidth>0);
-      },{group,count},{timeout:5000});
-      const beforeMore=await card.evaluate((el,{group,selector,offset})=>{
-        const prepared=[...el.view.nextImages.get(group).values()];
-        el.querySelector(selector).click();
-        const nodes=el.querySelectorAll(group==='library'?'[data-rail="library"] .cinema-poster-art img':'.cinema-result-poster img');
-        return prepared.every((img,i)=>nodes[offset+i]===img && img.complete && img.naturalWidth>0);
-      },{group,selector,offset});
-      assert.ok(beforeMore,'ready on click '+group+' '+width);
+      const images=el.view.nextImages?.get(group);
+      return images?.size===count && [...images.values()].every(img=>img.naturalWidth>0);
+    },{group,count},{timeout:18000});
+    await prepared('library',72);
+    // Two quick forward steps trigger the fourth page even after a long pause.
+    for(let i=0;i<2;i++){
+      await rail.evaluate(node=>{node.scrollLeft+=node.clientWidth*.8;});
+      await page.waitForTimeout(70);
     }
+    await prepared('library',96);
+    const original=await card.evaluateHandle(el=>[...el.view.nextImages.get('library').values()]);
+    for(let step=0;step<4;step++){
+      await rail.evaluate(node=>{node.scrollLeft=node.scrollWidth;});
+      await page.waitForTimeout(65);
+      const result=await card.evaluate((el,{original,step})=>{
+        const offset=24*(step+1);
+        el.querySelector('[data-more="library"]').click();
+        const nodes=el.querySelectorAll('[data-rail="library"] .cinema-poster-art img');
+        return original.slice(step*24,step*24+24).filter((img,i)=>
+          nodes[offset+i]===img && img.complete && img.naturalWidth>0).length;
+      },{original,step});
+      assert.equal(result,24,'reused row '+step+' at '+width);
+    }
+    await original.dispose();
+    // Four expansions leave exactly 60 more titles. Never fetch past the end.
+    await prepared('library',60);
+    await card.evaluate(el=>{el.view.input.value='Movie';el.view.render();});
+    await card.locator('.library-load-more').scrollIntoViewIfNeeded();
+    await prepared('search',width===390?8:16);
+    assert.ok(await card.evaluate(el=>{
+      const images=[...el.view.nextImages.get('search').values()];
+      el.querySelector('.library-load-more').click();
+      const nodes=el.querySelectorAll('.cinema-result-poster img');
+      return images.every((img,i)=>nodes[60+i]===img && img.complete && img.naturalWidth>0);
+    }),'ready on search click '+width);
     await card.evaluate(el=>{el.view.destroy();el.remove();});
   }
   // Drive the real hero and poster handlers with different text and action counts.
