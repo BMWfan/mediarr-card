@@ -79,3 +79,12 @@ test('library lookahead extends to just one full page after scrolling',()=>{
     }
   }finally{delete globalThis.matchMedia;}
 });
+
+test('discard stale future artwork after reusing expanded posters',()=>{
+  const view=Object.create(CinemaLibraryView.prototype);
+  const images=new Map([['old',{}],['valid',{}]]);
+  view.nextImages=new Map([['library',images]]);
+  view.libraryPage=['valid','new'];
+  view.useNextPosters({querySelectorAll:()=>[]},'library');
+  assert.deepEqual([...images.keys()],['valid']);
+});
