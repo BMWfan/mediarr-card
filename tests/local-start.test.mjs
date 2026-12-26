@@ -60,3 +60,22 @@ test('background waits until visible load or error',()=>{
   for(const img of [a,b,later])img._releaseCover?.();
  }
 });
+
+test('library lookahead extends to just one full page after scrolling',()=>{
+  const view=Object.create(CinemaLibraryView.prototype);
+  Object.assign(view,{railLimits:{},poster:()=>'',provisionalArtwork:()=>false,label:x=>x});
+  const entries=Array.from({length:80},(_,i)=>({poster:String(i)}));
+  try{
+    for(const mobile of [false,true]){
+      globalThis.matchMedia=()=>({matches:mobile});
+      view.rail('library',entries);
+      view.rail('trending',entries);
+      assert.deepEqual(view.libraryPage,entries.slice(24,48).map(x=>x.poster));
+      assert.equal(view.nextRailPosters.get('trending').length,mobile?8:16);
+      view.railLimits.library=48;
+      view.rail('library',entries);
+      assert.deepEqual(view.libraryPage,entries.slice(48,72).map(x=>x.poster));
+      view.railLimits.library=24;
+    }
+  }finally{delete globalThis.matchMedia;}
+});

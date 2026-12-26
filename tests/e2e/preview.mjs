@@ -218,7 +218,12 @@ try {
       view.bindImages(home);
     },width);
     await page.waitForFunction(i=>document.querySelector('main').shadowRoot.querySelector('.cinema-rail').querySelectorAll('img')[i].naturalWidth>0,ahead,{timeout:3500});
-    assert.ok(!posterRequests.some(path=>path.endsWith('-far')||path.endsWith('/23')||path.endsWith('/24')));
+    const requests=posterRequests.filter(path=>path.includes('/rail'+width+'/'));
+    const next=requests.findIndex(path=>path.endsWith('/24'));
+    const nearby=requests.findIndex(path=>path.endsWith('/'+ahead));
+    assert.ok(nearby>=0 && (next<0 || next>nearby),'nearby covers before next page');
+    assert.ok(!requests.some(path=>path.endsWith('-far')||path.endsWith('/23')||
+      Number(path.split('/').pop())>=(width===390?32:40)),'bounded next page only');
     assert.ok(posterRequests.some(path=>path.endsWith('/0/art')));
     assert.ok(!posterRequests.some(path=>path.endsWith('/10/art')||path.endsWith('/23/art')),'offscreen banners remain idle');
     await home.locator('.cinema-rail').first().evaluate(el=>{el.scrollLeft=el.scrollWidth;});
@@ -394,11 +399,25 @@ try {
       await card._fullLibraryState.activeLoad;
     });
     const card=page.locator('#expand');
+    const rail=card.locator('[data-rail="library"]');
+    await rail.scrollIntoViewIfNeeded();
+    await page.waitForFunction(count=>{
+      const el=document.querySelector('main').shadowRoot.querySelector('#expand');
+      const images=el.view.nextImages?.get('library');
+      return el.querySelector('[data-rail="library"]').scrollLeft<=4 &&
+        images?.size===count && [...images.values()].every(img=>img.naturalWidth>0);
+    },width===390?8:16,{timeout:8000});
+    await rail.evaluate(node=>{node.scrollLeft=node.clientWidth;});
+    await page.waitForFunction(()=>{
+      const el=document.querySelector('main').shadowRoot.querySelector('#expand');
+      const images=el.view.nextImages?.get('library');
+      return images?.size===24 && [...images.values()].every(img=>img.naturalWidth>0);
+    },null,{timeout:5000});
     for(const [group,selector,offset] of [['library','[data-more="library"]',24],['search','.library-load-more',60]]){
       if(group==='search')await card.evaluate(el=>{el.view.input.value='Movie';el.view.render();});
       const more=card.locator(selector);
       await more.scrollIntoViewIfNeeded();
-      const count=width===390?8:(group==='library'?16:14);
+      const count=group==='library'?24:(width===390?8:14);
       await page.waitForFunction(({group,count})=>{
         const images=document.querySelector('main').shadowRoot.querySelector('#expand').view.nextImages?.get(group);
         return images?.size===count && [...images.values()].every(img=>img.naturalWidth>0);

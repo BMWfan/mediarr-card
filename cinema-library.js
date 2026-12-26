@@ -297,8 +297,10 @@ export class CinemaLibraryView extends MediaLibraryView {
     const limit=this.railLimits[name]||24;
     this.nextRailPosters ||= new Map();
     const count=matchMedia('(max-width: 700px)').matches?4:8;
-    this.nextRailPosters.set(name,entries.slice(limit,limit+2*count)
-      .filter(entry=>entry.poster&&!this.provisionalArtwork(entry)).map(entry=>entry.poster));
+    const page=entries.slice(limit,limit+24);
+    const covers=items=>items.filter(entry=>entry.poster&&!this.provisionalArtwork(entry)).map(entry=>entry.poster);
+    this.nextRailPosters.set(name,covers(page.slice(0,2*count)));
+    if(name==='library')this.libraryPage=covers(page);
     return `<div class="cinema-rail" data-rail="${name}" role="region" aria-label="${esc(name)}">${entries.length?entries.slice(0,limit).map((entry,i)=>this.poster(entry,name==='library' && i<(count===4?3:6) && !navigator.connection?.saveData)).join(''):`<p class="cinema-empty">${esc(empty||this.label('Keine passenden Titel.','No matching titles.'))}</p>`}${entries.length>limit?`<button class="cinema-rail-more" type="button" data-more="${name}">${esc(this.label('Mehr anzeigen','Show more'))}</button>`:''}</div>`;
   }
 
@@ -846,7 +848,33 @@ export class CinemaLibraryView extends MediaLibraryView {
     if(!images.size)this.nextImages.delete(group);
   }
 
+  watchLibraryExpansion(rail) {
+    const controller=this.libraryScroll=new AbortController();
+    const {signal}=controller;
+    // Scroll snap aligns the first poster at the rail’s 3px inset.
+    const moved=()=>rail.scrollLeft>4;
+    let frame,extended=false;
+    const prepare=()=>{
+      if(signal.aborted || this.home.hidden)return;
+      const edge=rail.scrollWidth-rail.clientWidth-rail.scrollLeft<4;
+      if(extended && !edge)return;
+      cancelAnimationFrame(frame);
+      extended=moved() || edge;
+      const urls=extended?this.libraryPage:this.nextRailPosters.get('library');
+      this.prepareNextPosters('library',urls,edge);
+      if(edge)controller.abort();
+    };
+    signal.addEventListener('abort',()=>cancelAnimationFrame(frame),{once:true});
+    rail.addEventListener('scroll',()=>{if(moved())prepare();},{passive:true,signal});
+    if(moved())prepare();
+    // Give observers one paint to queue nearby covers. The shared queue
+    // starts speculative work behind those covers, even on a warm cache.
+    else frame=requestAnimationFrame(()=>{frame=requestAnimationFrame(prepare);});
+  }
+
   stopPosterLoading() {
+    this.libraryScroll?.abort();
+    if(navigator.connection?.saveData)this.nextImages?.delete('library');
     this.railCovers?.disconnect();
     this.railCovers=null;
     clearTimeout(this.bannerDelay);
@@ -902,6 +930,10 @@ export class CinemaLibraryView extends MediaLibraryView {
       for(const {target:rail,isIntersecting} of changes){
         if(!isIntersecting){
           for(const img of rail.querySelectorAll('img[data-cover]'))this.coverQueue?.delete(img);
+          if(rail.dataset.rail==='library'){
+            this.libraryScroll?.abort();
+            this.nextImages?.delete('library');
+          }
           observers.get(rail)?.disconnect();
           observers.delete(rail);
           continue;
@@ -938,7 +970,13 @@ export class CinemaLibraryView extends MediaLibraryView {
         },{root:rail,rootMargin:'0px '+ahead+' 0px 40%'});
         observers.set(rail,posters);
         const more=rail.querySelector('[data-more]');
-        if(more)posters.observe(more);
+        if(rail.dataset.rail==='library'){
+          // Start before the More button approaches. Extend only after horizontal
+          // intent, keeping at most one decoded expansion in the shared queue.
+          this.libraryScroll?.abort();
+          if(more)this.watchLibraryExpansion(rail);
+          else this.nextImages?.delete('library');
+        }else if(more)posters.observe(more);
         rail.querySelectorAll('.cinema-poster-art img').forEach(img=>{
           if(!img.complete||img.dataset.cover)posters.observe(img);
         });
